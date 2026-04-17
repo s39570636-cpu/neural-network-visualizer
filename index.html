@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Network Visualizer | Advanced AI Lab</title>
+  <meta name="description" content="Interactive neural network training visualizer with real-time backpropagation animation and gradient flow." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="particles" id="particles"></div>
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🧠</div>
+      <span>NeuralViz <span class="badge">AI Lab</span></span>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill" id="epoch-pill">Epoch: <strong id="epoch-count">0</strong></div>
+      <div class="stat-pill" id="loss-pill">Loss: <strong id="loss-val">--</strong></div>
+      <div class="stat-pill" id="acc-pill">Accuracy: <strong id="acc-val">--</strong></div>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <!-- Left Panel: Controls -->
+    <aside class="panel control-panel">
+      <h2 class="panel-title">⚙️ Network Config</h2>
+      <div class="control-group">
+        <label>Architecture</label>
+        <select id="arch-select" class="styled-select">
+          <option value="xor">XOR Problem (2-4-1)</option>
+          <option value="classify">Classification (2-6-6-1)</option>
+          <option value="deep">Deep Net (2-8-8-4-1)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Learning Rate: <span id="lr-display" class="val-badge">0.1</span></label>
+        <input type="range" id="lr-slider" min="0.001" max="1" step="0.001" value="0.1" class="slider" />
+      </div>
+      <div class="control-group">
+        <label>Activation</label>
+        <div class="btn-group" id="activation-group">
+          <button class="toggle-btn active" data-val="sigmoid">Sigmoid</button>
+          <button class="toggle-btn" data-val="relu">ReLU</button>
+          <button class="toggle-btn" data-val="tanh">Tanh</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label>Training Speed</label>
+        <div class="btn-group" id="speed-group">
+          <button class="toggle-btn" data-val="1">Slow</button>
+          <button class="toggle-btn active" data-val="5">Normal</button>
+          <button class="toggle-btn" data-val="20">Fast</button>
+        </div>
+      </div>
+      <div class="action-buttons">
+        <button class="btn btn-primary" id="train-btn">▶ Train</button>
+        <button class="btn btn-secondary" id="pause-btn" disabled>⏸ Pause</button>
+        <button class="btn btn-danger" id="reset-btn">↺ Reset</button>
+      </div>
+
+      <div class="divider"></div>
+      <h2 class="panel-title">📊 Activation Functions</h2>
+      <canvas id="activation-canvas" width="240" height="120"></canvas>
+
+      <div class="divider"></div>
+      <h2 class="panel-title">🔢 Input Values</h2>
+      <div class="input-grid" id="input-grid">
+        <div class="input-pair">
+          <label>X₁</label>
+          <input type="number" id="input-x1" value="0.5" min="-1" max="1" step="0.1" class="num-input" />
+        </div>
+        <div class="input-pair">
+          <label>X₂</label>
+          <input type="number" id="input-x2" value="0.8" min="-1" max="1" step="0.1" class="num-input" />
+        </div>
+      </div>
+      <button class="btn btn-accent" id="predict-btn">🔮 Predict</button>
+      <div class="prediction-output" id="prediction-output">—</div>
+    </aside>
+
+    <!-- Center: Network Canvas -->
+    <section class="network-section">
+      <div class="canvas-wrapper">
+        <canvas id="network-canvas"></canvas>
+        <div class="canvas-overlay" id="canvas-overlay">
+          <div class="overlay-content">
+            <div class="overlay-icon">🧠</div>
+            <p>Configure and press <strong>Train</strong> to begin</p>
+          </div>
+        </div>
+      </div>
+      <div class="training-info">
+        <div class="info-card" id="forward-info">
+          <div class="info-label">⚡ Forward Pass</div>
+          <div class="info-value" id="forward-time">--</div>
+        </div>
+        <div class="info-card" id="backward-info">
+          <div class="info-label">↩ Backward Pass</div>
+          <div class="info-value" id="backward-time">--</div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">🔗 Total Weights</div>
+          <div class="info-value" id="weight-count">--</div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">⏱ Train Time</div>
+          <div class="info-value" id="train-time">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Charts -->
+    <aside class="panel chart-panel">
+      <h2 class="panel-title">📈 Training Metrics</h2>
+      <canvas id="loss-chart" height="160"></canvas>
+
+      <div class="divider"></div>
+      <h2 class="panel-title">🎯 Decision Boundary</h2>
+      <canvas id="boundary-canvas" width="240" height="200"></canvas>
+
+      <div class="divider"></div>
+      <h2 class="panel-title">⚖️ Weight Heatmap</h2>
+      <canvas id="weight-canvas" width="240" height="120"></canvas>
+
+      <div class="divider"></div>
+      <h2 class="panel-title">🧮 Training Data</h2>
+      <div class="data-table" id="data-table">
+        <div class="data-row header">
+          <span>X₁</span><span>X₂</span><span>Target</span><span>Pred</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="nn.js"></script>
+</body>
+</html>
